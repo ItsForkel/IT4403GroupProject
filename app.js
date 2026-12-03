@@ -8,7 +8,7 @@ $(document).ready(function () {
 
     // AJAX request function
 
-    
+
     function apiRequest(endpoint, parameters) {
         return $.ajax({
             url: apiURL + endpoint,
@@ -21,6 +21,40 @@ $(document).ready(function () {
             }
         });
     }
+        // TMDB connection dialog
+
+        $("#connection").click(function () {
+            $("#settings")[0].showModal();
+        });
+        $("#settings .close").click(function () {
+            $("#settings")[0].close();
+        });
+    
+        // Connect to TMDB
+
+        $("#connect-form").submit(function (event) {
+            event.preventDefault();
+            token = $("#token").val().trim();
+    
+            $("#connect-status").text("Connecting to TMDB...");
+            apiRequest("/genre/movie/list", {
+                language: "en"
+            })
+            .done(function (data) {
+                console.log(data);
+    
+                $("#connect-status").text("Connected successfully!");
+                $("#source").text("Connected to TMDB.");
+                $("#token").val("");
+                $("#settings")[0].close();
+            })
+            .fail(function () {
+                token = "";
+                $("#connect-status").text(
+                    "Unable to connect. Please check your access token."
+                );
+            });
+        });
     console.log("Framefinder is ready!");
 
 });

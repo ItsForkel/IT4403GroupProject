@@ -10,6 +10,7 @@ $(document).ready(function () {
     let currentView = "popular";
     let currentSearch = "";
     let watchlist = JSON.parse(localStorage.getItem("framefinderWatchlist")) || [];
+    let suggestionTimer;
 
     // AJAX request function
 
@@ -135,6 +136,9 @@ $(document).ready(function () {
 
 $("#search-form").submit(function (event) {
     event.preventDefault();
+    clearTimeout(suggestionTimer);
+    $("#suggestions").empty().prop("hidden", true);
+    $("#suggestion-status").text("");
 
     currentPage = 1;
     $("#genre").val("");
@@ -497,6 +501,77 @@ $("#next").click(function () {
     });
 
     navigate();
+
+    // Search suggestions
+
+        $("#search").on("input", function () {
+            let query = $(this).val().trim();
+    
+            clearTimeout(suggestionTimer);
+    
+            $("#suggestions").empty().prop("hidden", true);
+    
+            if (query.length < 2 || token === "") {
+                return;
+            }
+    
+            suggestionTimer = setTimeout(function () {
+                apiRequest("/search/movie", {
+                    query: query,
+                    language: "en-US",
+                    include_adult: false
+                })
+                .done(function (data) {
+                    if ($("#search").val().trim() !== query ||
+                        currentView === "watchlist") {
+                        return;
+                    }
+    
+                    let suggestions = data.results.slice(0, 5);
+    
+                    $("#suggestions").empty();
+    
+                    $.each(suggestions, function (index, movie) {
+                        let button = $("<button>")
+                            .attr("type", "button")
+                            .text(movie.title);
+    
+                        button.click(function () {
+                            $("#search").val(movie.title);
+                            $("#suggestions").empty().prop("hidden", true);
+                            $("#search-form").submit();
+                        });
+    
+                        $("#suggestions").append(
+                            $("<li>").append(button)
+                        );
+                    });
+    
+                    $("#suggestions").prop(
+                        "hidden", suggestions.length === 0
+                    );
+    
+                    $("#suggestion-status").text(
+                        suggestions.length + " suggestions available."
+                    );
+                });
+            }, 400);
+        });
+    
+    // Hide search suggestions
+    
+        $(document).click(function (event) {
+            if ($(event.target).closest("#search-form").length === 0) {
+                $("#suggestions").prop("hidden", true);
+            }
+        });
+    
+        $("#search-form").on("keydown", function (event) {
+            if (event.key === "Escape") {
+                $("#suggestions").prop("hidden", true);
+                $("#search").focus();
+            }
+        });
 
 
     console.log("Framefinder is ready!");

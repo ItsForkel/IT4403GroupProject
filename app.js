@@ -28,7 +28,6 @@ $(document).ready(function () {
         });
         $("#settings .close").click(function () {
             $("#settings")[0].close();
-            loadPopularMovies();
         });
     
         // Connect to TMDB
@@ -48,6 +47,7 @@ $(document).ready(function () {
                 $("#source").text("Connected to TMDB.");
                 $("#token").val("");
                 $("#settings")[0].close();
+                loadPopularMovies();
             })
             .fail(function () {
                 token = "";

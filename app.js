@@ -53,8 +53,12 @@ $(document).ready(function () {
                 $("#source").text("Connected to TMDB.");
                 $("#token").val("");
                 $("#settings")[0].close();
-                currentPage = 1;
-                loadPopularMovies();
+            
+                if (window.location.hash === "#discover") {
+                    showDiscover();
+                    } else {
+                window.location.hash = "#discover";
+}
             })
             .fail(function () {
                 token = "";
@@ -405,7 +409,11 @@ $("#next").click(function () {
             );
     
             updateWatchlistCount();
-    
+
+            if (currentView === "watchlist") {
+            displayWatchlist();
+}
+
             $(".save").each(function () {
                 let movieID = Number($(this).attr("data-movie-id"));
                 let saved = isSaved(movieID);
@@ -421,6 +429,75 @@ $("#next").click(function () {
         }
     
         updateWatchlistCount();
+
+     // Watchlist view
+
+    function displayWatchlist() {
+        currentView = "watchlist";
+
+        $("#hero").prop("hidden", true);
+        $("#filters").prop("hidden", true);
+        $("#pagination").prop("hidden", true);
+
+        $("#heading").text("Your watchlist");
+
+        $("#nav-watchlist").attr("aria-current", "page");
+        $("#nav-discover").removeAttr("aria-current");
+
+        displayMovies(watchlist);
+
+        if (watchlist.length === 0) {
+            $("#status").text("Your watchlist is empty.");
+        } else {
+            $("#status").text(watchlist.length + " movies in your watchlist.");
+        }
+    }
+
+    // Discover view
+
+    function showDiscover() {
+        $("#hero").prop("hidden", false);
+        $("#filters").prop("hidden", false);
+
+        $("#nav-discover").attr("aria-current", "page");
+        $("#nav-watchlist").removeAttr("aria-current");
+
+        $("#search").val("");
+        $("#genre").val("");
+        $("#sort").val("popularity.desc");
+
+        currentPage = 1;
+        currentView = "popular";
+
+        if (token !== "") {
+            loadPopularMovies();
+        } else {
+            $("#movies").empty();
+            $("#heading").text("Popular movies");
+            $("#pagination").prop("hidden", true);
+            $("#status").text("Connect to TMDB to discover movies.");
+        }
+    }
+
+    // SPA navigation
+
+    function navigate() {
+        if (window.location.hash === "#watchlist") {
+            displayWatchlist();
+        } else {
+            showDiscover();
+        }
+    }
+
+    $(window).on("hashchange", function () {
+        if (window.location.hash !== "#main") {
+            navigate();
+            $("#heading").focus();
+        }
+    });
+
+    navigate();
+
 
     console.log("Framefinder is ready!");
 

@@ -42,6 +42,7 @@ $(document).ready(function () {
             })
             .done(function (data) {
                 console.log(data);
+                populateGenres(data.genres);
     
                 $("#connect-status").text("Connected successfully!");
                 $("#source").text("Connected to TMDB.");
@@ -149,6 +150,53 @@ $(document).ready(function () {
             $("#status").text("Unable to search for movies.");
         });
     }
+    // Populate genre dropdown
+
+    function populateGenres(genres) {
+        $("#genre").empty();
+        $("#genre").append(
+            $("<option>").val("").text("All genres")
+        );
+
+        $.each(genres, function (index, genre) {
+            $("#genre").append(
+                $("<option>")
+                    .val(genre.id)
+                    .text(genre.name)
+            );
+        });
+    }
+
+    // Genre filtering and sorting
+
+    $("#genre, #sort").change(function () {
+        discoverMovies();
+    });
+
+    function discoverMovies() {
+        let genre = $("#genre").val();
+        let sort = $("#sort").val();
+
+        $("#search").val("");
+        $("#heading").text("Discover movies");
+        $("#status").text("Loading movies...");
+
+        apiRequest("/discover/movie", {
+            language: "en-US",
+            with_genres: genre,
+            sort_by: sort,
+            include_adult: false,
+            page: 1
+        })
+        .done(function (data) {
+            displayMovies(data.results);
+            $("#status").text(data.results.length + " movies displayed.");
+        })
+        .fail(function () {
+            $("#status").text("Unable to load movies.");
+        });
+    }
+
     console.log("Framefinder is ready!");
 
 });

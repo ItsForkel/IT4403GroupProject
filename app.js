@@ -110,7 +110,45 @@ $(document).ready(function () {
             $("#movies").append(card);
         });
     }
+    // Movie search
 
+    $("#search-form").submit(function (event) {
+        event.preventDefault();
+
+        let query = $("#search").val().trim();
+
+        if (query === "") {
+            $("#heading").text("Popular movies");
+            loadPopularMovies();
+            return;
+        }
+
+        searchMovies(query);
+    });
+
+    function searchMovies(query) {
+        $("#heading").text("Search results for " + query);
+        $("#status").text("Searching for movies...");
+
+        apiRequest("/search/movie", {
+            query: query,
+            language: "en-US",
+            include_adult: false,
+            page: 1
+        })
+        .done(function (data) {
+            displayMovies(data.results);
+
+            if (data.results.length === 0) {
+                $("#status").text("No movies found.");
+            } else {
+                $("#status").text(data.results.length + " movies displayed.");
+            }
+        })
+        .fail(function () {
+            $("#status").text("Unable to search for movies.");
+        });
+    }
     console.log("Framefinder is ready!");
 
 });

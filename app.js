@@ -28,6 +28,7 @@ $(document).ready(function () {
         });
         $("#settings .close").click(function () {
             $("#settings")[0].close();
+            loadPopularMovies();
         });
     
         // Connect to TMDB
@@ -55,6 +56,61 @@ $(document).ready(function () {
                 );
             });
         });
+
+    // Retrieve popular movies
+
+
+    function loadPopularMovies() {
+        $("#status").text("Loading movies...");
+
+        apiRequest("/movie/popular", {
+            language: "en-US",
+            page: 1
+        })
+        .done(function (data) {
+            displayMovies(data.results);
+            $("#status").text("");
+        })
+        .fail(function () {
+            $("#status").text("Unable to load movies.");
+        });
+    }
+
+    // Display movie cards
+
+
+    function displayMovies(movies) {
+        $("#movies").empty();
+
+        $.each(movies, function (index, movie) {
+            let card = $("<li>").addClass("card");
+            let movieButton = $("<button>")
+                .addClass("movie-link")
+                .attr("type", "button");
+            if (movie.poster_path) {
+                movieButton.append(
+                    $("<img>")
+                        .addClass("poster")
+                        .attr("src", imageURL + movie.poster_path)
+                        .attr("alt", "Movie poster for " + movie.title)
+                );
+            }
+
+            movieButton.append(
+                $("<span>")
+                    .addClass("card-title")
+                    .text(movie.title)
+            );
+            movieButton.append(
+                $("<span>")
+                    .addClass("card-meta")
+                    .text(movie.release_date + " | Rating: " + movie.vote_average)
+            );
+            card.append(movieButton);
+            $("#movies").append(card);
+        });
+    }
+
     console.log("Framefinder is ready!");
 
 });

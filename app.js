@@ -117,6 +117,9 @@ $(document).ready(function () {
                     .addClass("card-meta")
                     .text(movie.release_date + " | Rating: " + movie.vote_average)
             );
+            movieButton.click(function () {
+                showMovieDetails(movie.id);
+            });
             card.append(movieButton);
             $("#movies").append(card);
         });
@@ -256,6 +259,102 @@ $("#next").click(function () {
         loadCurrentPage();
     }
 });
+
+    // Retrieve movie details
+
+    function showMovieDetails(movieID) {
+        $("#detail-content").empty();
+
+        $("#detail-content").append(
+            $("<h2>").attr("id", "detail-title").text("Loading movie details...")
+        );
+
+        $("#details")[0].showModal();
+
+        apiRequest("/movie/" + movieID, {
+            language: "en-US",
+            append_to_response: "credits"
+        })
+        .done(function (data) {
+            displayMovieDetails(data);
+        })
+        .fail(function () {
+            $("#detail-title").text("Unable to load movie details.");
+        });
+    }
+
+    // Display movie details
+
+    function displayMovieDetails(movie) {
+        $("#detail-content").empty();
+
+        let layout = $("<div>").addClass("detail-layout");
+        let information = $("<div>");
+
+        if (movie.poster_path) {
+            layout.append(
+                $("<img>")
+                    .addClass("poster")
+                    .attr("src", imageURL + movie.poster_path)
+                    .attr("alt", "Movie poster for " + movie.title)
+            );
+        }
+
+        information.append(
+            $("<h2>")
+                .attr("id", "detail-title")
+                .text(movie.title)
+        );
+
+        information.append(
+            $("<p>").text("Release date: " + movie.release_date)
+        );
+
+        information.append(
+            $("<p>").text("Rating: " + movie.vote_average.toFixed(1) + "/10")
+        );
+
+        information.append(
+            $("<p>").text("Runtime: " + movie.runtime + " minutes")
+        );
+
+        let genres = movie.genres.map(function (genre) {
+            return genre.name;
+        });
+
+        information.append(
+            $("<p>").text("Genres: " + genres.join(", "))
+        );
+
+        information.append(
+            $("<h3>").text("Overview")
+        );
+
+        information.append(
+            $("<p>").text(movie.overview || "No description available.")
+        );
+
+        let cast = movie.credits.cast.slice(0, 6).map(function (actor) {
+            return actor.name;
+        });
+
+        information.append(
+            $("<h3>").text("Cast")
+        );
+
+        information.append(
+            $("<p>").text(cast.join(", ") || "Cast unavailable.")
+        );
+
+        layout.append(information);
+        $("#detail-content").append(layout);
+    }
+
+    // Close movie details
+
+    $("#details .close").click(function () {
+        $("#details")[0].close();
+    });
 
     console.log("Framefinder is ready!");
 

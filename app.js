@@ -5,6 +5,10 @@ $(document).ready(function () {
     const apiURL = "https://api.themoviedb.org/3";
     const imageURL = "https://image.tmdb.org/t/p/w500";
     let token = "";
+    let currentPage = 1;
+    let totalPages = 1;
+    let currentView = "popular";
+    let currentSearch = "";
 
     // AJAX request function
 
@@ -48,6 +52,7 @@ $(document).ready(function () {
                 $("#source").text("Connected to TMDB.");
                 $("#token").val("");
                 $("#settings")[0].close();
+                currentPage = 1;
                 loadPopularMovies();
             })
             .fail(function () {
@@ -62,15 +67,20 @@ $(document).ready(function () {
 
 
     function loadPopularMovies() {
+        currentView = "popular";
+    
+        $("#heading").text("Popular movies");
         $("#status").text("Loading movies...");
-
+    
         apiRequest("/movie/popular", {
             language: "en-US",
-            page: 1
+            page: currentPage
         })
         .done(function (data) {
             displayMovies(data.results);
-            $("#status").text("");
+            totalPages = Math.min(data.total_pages, 500);
+            updatePagination();
+            $("#status").text(data.results.length + " movies displayed.");
         })
         .fail(function () {
             $("#status").text("Unable to load movies.");
@@ -111,45 +121,55 @@ $(document).ready(function () {
             $("#movies").append(card);
         });
     }
+
     // Movie search
 
-    $("#search-form").submit(function (event) {
-        event.preventDefault();
+$("#search-form").submit(function (event) {
+    event.preventDefault();
 
-        let query = $("#search").val().trim();
+    currentPage = 1;
+    $("#genre").val("");
+    $("#sort").val("popularity.desc");
 
-        if (query === "") {
-            $("#heading").text("Popular movies");
-            loadPopularMovies();
-            return;
-        }
+    let query = $("#search").val().trim();
 
-        searchMovies(query);
-    });
-
-    function searchMovies(query) {
-        $("#heading").text("Search results for " + query);
-        $("#status").text("Searching for movies...");
-
-        apiRequest("/search/movie", {
-            query: query,
-            language: "en-US",
-            include_adult: false,
-            page: 1
-        })
-        .done(function (data) {
-            displayMovies(data.results);
-
-            if (data.results.length === 0) {
-                $("#status").text("No movies found.");
-            } else {
-                $("#status").text(data.results.length + " movies displayed.");
-            }
-        })
-        .fail(function () {
-            $("#status").text("Unable to search for movies.");
-        });
+    if (query === "") {
+        $("#heading").text("Popular movies");
+        loadPopularMovies();
+        return;
     }
+
+    searchMovies(query);
+});
+
+function searchMovies(query) {
+    currentView = "search";
+    currentSearch = query;
+
+    $("#heading").text("Search results for " + query);
+    $("#status").text("Searching for movies...");
+
+    apiRequest("/search/movie", {
+        query: query,
+        language: "en-US",
+        include_adult: false,
+        page: currentPage
+    })
+    .done(function (data) {
+        displayMovies(data.results);
+        totalPages = Math.min(data.total_pages, 500);
+        updatePagination();
+
+        if (data.results.length === 0) {
+            $("#status").text("No movies found.");
+        } else {
+            $("#status").text(data.results.length + " movies displayed.");
+        }
+    })
+    .fail(function () {
+        $("#status").text("Unable to search for movies.");
+    });
+}
     // Populate genre dropdown
 
     function populateGenres(genres) {
@@ -169,33 +189,73 @@ $(document).ready(function () {
 
     // Genre filtering and sorting
 
-    $("#genre, #sort").change(function () {
-        discoverMovies();
+$("#genre, #sort").change(function () {
+    currentPage = 1;
+    discoverMovies();
+});
+
+function discoverMovies() {
+    currentView = "discover";
+
+    let genre = $("#genre").val();
+    let sort = $("#sort").val();
+
+    $("#search").val("");
+    $("#heading").text("Discover movies");
+    $("#status").text("Loading movies...");
+
+    apiRequest("/discover/movie", {
+        language: "en-US",
+        with_genres: genre,
+        sort_by: sort,
+        include_adult: false,
+        page: currentPage
+    })
+    .done(function (data) {
+        displayMovies(data.results);
+        totalPages = Math.min(data.total_pages, 500);
+        updatePagination();
+        $("#status").text(data.results.length + " movies displayed.");
+    })
+    .fail(function () {
+        $("#status").text("Unable to load movies.");
     });
+}
 
-    function discoverMovies() {
-        let genre = $("#genre").val();
-        let sort = $("#sort").val();
+// Pagination
 
-        $("#search").val("");
-        $("#heading").text("Discover movies");
-        $("#status").text("Loading movies...");
+function updatePagination() {
+    $("#pagination").prop("hidden", totalPages <= 1);
 
-        apiRequest("/discover/movie", {
-            language: "en-US",
-            with_genres: genre,
-            sort_by: sort,
-            include_adult: false,
-            page: 1
-        })
-        .done(function (data) {
-            displayMovies(data.results);
-            $("#status").text(data.results.length + " movies displayed.");
-        })
-        .fail(function () {
-            $("#status").text("Unable to load movies.");
-        });
+    $("#page").text("Page " + currentPage + " of " + totalPages);
+
+    $("#prev").prop("disabled", currentPage <= 1);
+    $("#next").prop("disabled", currentPage >= totalPages);
+}
+
+function loadCurrentPage() {
+    if (currentView === "search") {
+        searchMovies(currentSearch);
+    } else if (currentView === "discover") {
+        discoverMovies();
+    } else {
+        loadPopularMovies();
     }
+}
+
+$("#prev").click(function () {
+    if (currentPage > 1) {
+        currentPage--;
+        loadCurrentPage();
+    }
+});
+
+$("#next").click(function () {
+    if (currentPage < totalPages) {
+        currentPage++;
+        loadCurrentPage();
+    }
+});
 
     console.log("Framefinder is ready!");
 

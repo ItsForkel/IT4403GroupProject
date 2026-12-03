@@ -9,6 +9,7 @@ $(document).ready(function () {
     let totalPages = 1;
     let currentView = "popular";
     let currentSearch = "";
+    let watchlist = JSON.parse(localStorage.getItem("framefinderWatchlist")) || [];
 
     // AJAX request function
 
@@ -121,6 +122,7 @@ $(document).ready(function () {
                 showMovieDetails(movie.id);
             });
             card.append(movieButton);
+            card.append(createSaveButton(movie));
             $("#movies").append(card);
         });
     }
@@ -346,6 +348,8 @@ $("#next").click(function () {
             $("<p>").text(cast.join(", ") || "Cast unavailable.")
         );
 
+        information.append(createSaveButton(movie));
+
         layout.append(information);
         $("#detail-content").append(layout);
     }
@@ -355,6 +359,68 @@ $("#next").click(function () {
     $("#details .close").click(function () {
         $("#details")[0].close();
     });
+
+     // Watchlist and localStorage
+
+        function isSaved(movieID) {
+            return watchlist.some(function (movie) {
+                return movie.id === movieID;
+            });
+        }
+    
+        function createSaveButton(movie) {
+            let saved = isSaved(movie.id);
+    
+            let button = $("<button>")
+                .addClass("save")
+                .attr("type", "button")
+                .attr("data-movie-id", movie.id)
+                .attr("aria-pressed", saved)
+                .attr("aria-label", "Watchlist: " + movie.title)
+                .text(saved ? "Remove from watchlist" : "+ Watchlist");
+    
+            button.click(function () {
+                toggleWatchlist(movie);
+            });
+    
+            return button;
+        }
+    
+        function toggleWatchlist(movie) {
+            if (isSaved(movie.id)) {
+                watchlist = watchlist.filter(function (item) {
+                    return item.id !== movie.id;
+                });
+    
+                $("#status").text(movie.title + " removed from watchlist.");
+            } else {
+                watchlist.push(movie);
+    
+                $("#status").text(movie.title + " added to watchlist.");
+            }
+    
+            localStorage.setItem(
+                "framefinderWatchlist",
+                JSON.stringify(watchlist)
+            );
+    
+            updateWatchlistCount();
+    
+            $(".save").each(function () {
+                let movieID = Number($(this).attr("data-movie-id"));
+                let saved = isSaved(movieID);
+    
+                $(this)
+                    .attr("aria-pressed", saved)
+                    .text(saved ? "Remove from watchlist" : "+ Watchlist");
+            });
+        }
+    
+        function updateWatchlistCount() {
+            $("#count").text(watchlist.length);
+        }
+    
+        updateWatchlistCount();
 
     console.log("Framefinder is ready!");
 
